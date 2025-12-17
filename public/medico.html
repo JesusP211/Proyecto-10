@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel del Médico - Sistema de Citas</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo">
+                 Panel del Médico
+            </div>
+            <ul class="nav-links">
+                <li><a href="#" onclick="mostrarDashboard()"> Inicio</a></li>
+                <li><a href="#" onclick="mostrarCitas()"> Mis Citas</a></li>
+                <li><a href="#" onclick="mostrarAusencias()"> Ausencias</a></li>
+            </ul>
+            <div class="user-info">
+                <a href="/api/logout" class="btn btn-outline"> Salir</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <div id="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" id="tituloMedico">Panel del Médico</h2>
+                    <button class="btn btn-primary" onclick="actualizarEstadisticasMedico()">
+                         Actualizar
+                    </button>
+                </div>
+                <p id="mensajeMedico">Gestión de citas y pacientes.</p>
+            </div>
+            
+            <div class="dashboard">
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #f39c12;"></div>
+                    <div class="stats-number" id="citasPendientes">0</div>
+                    <div class="stats-label">Citas pendientes</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #2ecc71;"></div>
+                    <div class="stats-number" id="citasConfirmadasMedico">0</div>
+                    <div class="stats-label">Citas confirmadas</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #3498db;"></div>
+                    <div class="stats-number" id="citasHoy">0</div>
+                    <div class="stats-label">Citas hoy</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #9b59b6;"></div>
+                    <div class="stats-number" id="totalPacientes">0</div>
+                    <div class="stats-label">Pacientes atendidos</div>
+                </div>
+            </div>
+            
+            <!-- Citas de hoy -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Citas para Hoy</h2>
+                </div>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Hora</th>
+                                <th>Paciente</th>
+                                <th>Teléfono</th>
+                                <th>Motivo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaCitasHoy">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #666;">
+                                    Cargando citas...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sección Citas Completas -->
+        <div id="citasMedico" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Mis Citas Programadas</h2>
+                    <button class="btn btn-outline" onclick="mostrarDashboard()">
+                         Volver al inicio
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Paciente</th>
+                                <th>Teléfono</th>
+                                <th>Motivo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaCitasMedico">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #666;">
+                                    Cargando citas...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sección Ausencias Médicas -->
+        <div id="ausencias" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Registrar Ausencia</h2>
+                    <button class="btn btn-outline" onclick="mostrarDashboard()">
+                         Volver al inicio
+                    </button>
+                </div>
+                
+                <div class="warning-box">
+                    <strong> Importante:</strong> Al registrar una ausencia, todas las citas 
+                    programadas para esa fecha serán <strong>canceladas automáticamente</strong> 
+                    y los pacientes serán notificados.
+                </div>
+                
+                <form id="formAusencia">
+                    <div class="form-group">
+                        <label class="form-label">Fecha de ausencia *</label>
+                        <input type="date" id="fechaAusencia" class="form-control" required>
+                        <small class="text-muted">Seleccione la fecha en que no estará disponible</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Motivo de ausencia *</label>
+                        <select id="motivoAusencia" class="select-control" required>
+                            <option value="">Seleccione un motivo</option>
+                            <option value="Enfermedad">Enfermedad</option>
+                            <option value="Vacaciones">Vacaciones</option>
+                            <option value="Capacitación">Capacitación/Congreso</option>
+                            <option value="Personal">Asuntos personales</option>
+                            <option value="Emergencia">Emergencia familiar</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Descripción adicional</label>
+                        <textarea id="descripcionAusencia" class="form-control" rows="3" 
+                                  placeholder="Proporcione más detalles sobre su ausencia (opcional)"></textarea>
+                    </div>
+                    
+                    <div class="d-flex gap-3">
+                        <button type="submit" class="btn btn-warning">
+                             Registrar Ausencia
+                        </button>
+                        <button type="button" class="btn btn-outline" onclick="mostrarMisAusencias()">
+                             Ver mis ausencias
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Mis Ausencias Registradas -->
+            <div class="card" id="misAusenciasCard" style="display: none; margin-top: 20px;">
+                <div class="card-header">
+                    <h2 class="card-title">Mis Ausencias Programadas</h2>
+                    <button class="btn btn-outline" onclick="ocultarMisAusencias()">
+                        ← Volver al formulario
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Motivo</th>
+                                <th>Descripción</th>
+                                <th>Registrada el</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaMisAusencias">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: #666;">
+                                    Cargando ausencias...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let citaActualId = null;
+        let citasMedicoData = [];
+        
+        // Cargar datos del médico al iniciar
+        window.addEventListener('load', function() {
+            console.log(' Cargando panel del médico...');
+            cargarEstadisticasMedico();
+            cargarCitasHoy();
+            
+            // Configurar fecha mínima para ausencias
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('fechaAusencia').min = hoy;
+            
+            // Configurar formulario de ausencia
+            document.getElementById('formAusencia').addEventListener('submit', function(e) {
+                e.preventDefault();
+                registrarAusencia();
+            });
+            
+            // Auto-actualizar cada 30 segundos
+            setInterval(cargarEstadisticasMedico, 30000);
+        });
+        
+        async function cargarEstadisticasMedico() {
+            try {
+                console.log(' Cargando estadísticas del médico...');
+                
+                const response = await fetch('/api/estadisticas/citas');
+                if (response.ok) {
+                    const estadisticas = await response.json();
+                    
+                    console.log('Estadísticas médico:', estadisticas);
+                    
+                    // Actualizar contadores
+                    document.getElementById('citasPendientes').textContent = estadisticas.pendientes || 0;
+                    document.getElementById('citasConfirmadasMedico').textContent = estadisticas.confirmadas || 0;
+                    document.getElementById('citasHoy').textContent = estadisticas.hoy || 0;
+                    document.getElementById('totalPacientes').textContent = estadisticas.pacientes || 0;
+                }
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+                document.getElementById('citasPendientes').textContent = '0';
+                document.getElementById('citasConfirmadasMedico').textContent = '0';
+                document.getElementById('citasHoy').textContent = '0';
+                document.getElementById('totalPacientes').textContent = '0';
+            }
+        }
+        
+        async function cargarCitasHoy() {
+            try {
+                const response = await fetch('/api/medico/citas');
+                if (response.ok) {
+                    const citas = await response.json();
+                    const tabla = document.getElementById('tablaCitasHoy');
+                    
+                    // Filtrar solo citas de hoy
+                    const hoy = new Date().toISOString().split('T')[0];
+                    const citasHoy = citas.filter(c => c.fecha === hoy);
+                    
+                    if (citasHoy.length === 0) {
+                        tabla.innerHTML = `
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #666;">
+                                    No hay citas programadas para hoy
+                                </td>
+                            </tr>
+                        `;
+                        return;
+                    }
+                    
+                    let html = '';
+                    citasHoy.forEach(cita => {
+                        let badgeClass = 'badge-warning';
+                        if (cita.estado === 'confirmada') badgeClass = 'badge-success';
+                        if (cita.estado === 'cancelada') badgeClass = 'badge-danger';
+                        
+                        html += `
+                            <tr>
+                                <td>${cita.hora.substring(0, 5)}</td>
+                                <td>${cita.paciente_nombre}</td>
+                                <td>${cita.telefono || '-'}</td>
+                                <td>${cita.motivo_consulta || '-'}</td>
+                                <td><span class="badge ${badgeClass}">${cita.estado}</span></td>
+                                <td>
+                                    ${cita.estado === 'pendiente' ? 
+                                        `<button class="btn btn-success btn-sm" onclick="confirmarCita(${cita.id})" style="margin-right: 5px;">
+                                             Confirmar
+                                        </button>` : 
+                                        ''
+                                    }
+                                    ${cita.estado !== 'cancelada' ? 
+                                        `<button class="btn btn-danger btn-sm" onclick="cancelarCitaMedico(${cita.id})">
+                                             Cancelar
+                                        </button>` : 
+                                        '<span>-</span>'
+                                    }
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tabla.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error cargando citas de hoy:', error);
+            }
+        }
+        
+        async function confirmarCita(citaId) {
+            try {
+                const response = await fetch(`/api/citas/${citaId}/estado`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ estado: 'confirmada' })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(' Cita confirmada exitosamente', 'success');
+                    
+                    // Actualizar todas las secciones
+                    cargarEstadisticasMedico();
+                    cargarCitasHoy();
+                    if (document.getElementById('citasMedico').style.display === 'block') {
+                        cargarCitasTablaCompleta();
+                    }
+                } else {
+                    showAlert(data.error || 'Error al confirmar cita', 'error');
+                }
+            } catch (error) {
+                showAlert('Error de conexión', 'error');
+            }
+        }
+        
+        async function cancelarCitaMedico(citaId) {
+            const motivo = prompt('Ingrese el motivo de la cancelación:');
+            
+            if (motivo === null) {
+                return; // Usuario canceló
+            }
+            
+            if (!motivo.trim()) {
+                showAlert('Debe ingresar un motivo para cancelar', 'error');
+                return;
+            }
+            
+            if (!confirm(`¿Está seguro de cancelar esta cita?\nMotivo: ${motivo}`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/medico/citas/${citaId}/cancelar`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ motivo: motivo })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(' Cita cancelada exitosamente', 'success');
+                    
+                    // Actualizar todas las secciones
+                    cargarEstadisticasMedico();
+                    cargarCitasHoy();
+                    if (document.getElementById('citasMedico').style.display === 'block') {
+                        cargarCitasTablaCompleta();
+                    }
+                } else {
+                    showAlert(data.error || 'Error al cancelar cita', 'error');
+                }
+            } catch (error) {
+                showAlert('Error de conexión', 'error');
+            }
+        }
+        
+        async function cargarCitasTablaCompleta() {
+            try {
+                const response = await fetch('/api/medico/citas');
+                if (response.ok) {
+                    const citas = await response.json();
+                    const tabla = document.getElementById('tablaCitasMedico');
+                    
+                    let html = '';
+                    citas.forEach(cita => {
+                        let badgeClass = 'badge-warning';
+                        if (cita.estado === 'confirmada') badgeClass = 'badge-success';
+                        if (cita.estado === 'cancelada') badgeClass = 'badge-danger';
+                        
+                        html += `
+                            <tr>
+                                <td>${formatearFecha(cita.fecha)}</td>
+                                <td>${cita.hora.substring(0, 5)}</td>
+                                <td>${cita.paciente_nombre}</td>
+                                <td>${cita.telefono || '-'}</td>
+                                <td>${cita.motivo_consulta || '-'}</td>
+                                <td><span class="badge ${badgeClass}">${cita.estado}</span></td>
+                                <td>
+                                    ${cita.estado === 'pendiente' ? 
+                                        `<button class="btn btn-success btn-sm" onclick="confirmarCita(${cita.id})" style="margin-right: 5px;">
+                                            Confirmar
+                                        </button>` : 
+                                        ''
+                                    }
+                                    ${cita.estado !== 'cancelada' ? 
+                                        `<button class="btn btn-danger btn-sm" onclick="cancelarCitaMedico(${cita.id})">
+                                             Cancelar
+                                        </button>` : 
+                                        '<span>-</span>'
+                                    }
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tabla.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error cargando citas:', error);
+                showAlert('Error al cargar citas', 'error');
+            }
+        }
+        
+        async function registrarAusencia() {
+            const fecha = document.getElementById('fechaAusencia').value;
+            const motivo = document.getElementById('motivoAusencia').value;
+            const descripcion = document.getElementById('descripcionAusencia').value;
+            
+            if (!fecha || !motivo) {
+                showAlert('Por favor complete la fecha y motivo', 'error');
+                return;
+            }
+            
+            // Validar que la fecha no sea pasada
+            const hoy = new Date().toISOString().split('T')[0];
+            if (fecha < hoy) {
+                showAlert('No puede registrar ausencias para fechas pasadas', 'error');
+                return;
+            }
+            
+            if (!confirm(`¿Está seguro de registrar ausencia para el ${formatearFecha(fecha)}?\n\nTodas las citas de esa fecha serán canceladas automáticamente.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/ausencias', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        fecha: fecha,
+                        motivo: motivo,
+                        descripcion: descripcion
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(` ${data.message}`, 'success');
+                    document.getElementById('formAusencia').reset();
+                    
+                    // Actualizar citas después de registrar ausencia
+                    cargarEstadisticasMedico();
+                    cargarCitasHoy();
+                    if (document.getElementById('citasMedico').style.display === 'block') {
+                        cargarCitasTablaCompleta();
+                    }
+                } else {
+                    showAlert(data.error || 'Error al registrar ausencia', 'error');
+                }
+            } catch (error) {
+                showAlert('Error de conexión', 'error');
+            }
+        }
+        
+        async function cargarMisAusencias() {
+            try {
+                const response = await fetch('/api/ausencias');
+                if (response.ok) {
+                    const ausencias = await response.json();
+                    const tabla = document.getElementById('tablaMisAusencias');
+                    
+                    if (ausencias.length === 0) {
+                        tabla.innerHTML = `
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: #666;">
+                                    No tiene ausencias programadas
+                                </td>
+                            </tr>
+                        `;
+                        return;
+                    }
+                    
+                    let html = '';
+                    ausencias.forEach(ausencia => {
+                        html += `
+                            <tr>
+                                <td>${formatearFecha(ausencia.fecha)}</td>
+                                <td><strong>${ausencia.motivo}</strong></td>
+                                <td>${ausencia.descripcion || '-'}</td>
+                                <td>${ausencia.fecha_registro_formato}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tabla.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error cargando ausencias:', error);
+                showAlert('Error al cargar ausencias', 'error');
+            }
+        }
+        
+        function mostrarMisAusencias() {
+            document.getElementById('formAusencia').style.display = 'none';
+            document.getElementById('misAusenciasCard').style.display = 'block';
+            cargarMisAusencias();
+        }
+        
+        function ocultarMisAusencias() {
+            document.getElementById('formAusencia').style.display = 'block';
+            document.getElementById('misAusenciasCard').style.display = 'none';
+        }
+        
+        function mostrarDashboard() {
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('citasMedico').style.display = 'none';
+            document.getElementById('ausencias').style.display = 'none';
+            
+            // Actualizar datos al mostrar
+            cargarEstadisticasMedico();
+            cargarCitasHoy();
+        }
+        
+        function mostrarCitas() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('citasMedico').style.display = 'block';
+            document.getElementById('ausencias').style.display = 'none';
+            
+            // Cargar citas completas al mostrar
+            cargarCitasTablaCompleta();
+        }
+        
+        function mostrarAusencias() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('citasMedico').style.display = 'none';
+            document.getElementById('ausencias').style.display = 'block';
+        }
+        
+        function showAlert(message, type) {
+            const alertDiv = document.getElementById('alert');
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.style.display = 'block';
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 5000);
+        }
+        
+        function formatearFecha(fechaStr) {
+            const fecha = new Date(fechaStr);
+            return fecha.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+    </script>
+</body>
+</html>

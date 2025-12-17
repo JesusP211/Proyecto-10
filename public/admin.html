@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Sistema de Citas</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo">
+                 Administración
+            </div>
+            <ul class="nav-links">
+                <li><a href="#" onclick="mostrarDashboard()"> Inicio</a></li>
+                <li><a href="#" onclick="mostrarUsuarios()"> Usuarios</a></li>
+                <li><a href="#" onclick="mostrarMedicos()"> Médicos</a></li>
+                <li><a href="#" onclick="mostrarNuevoMedico()"> Nuevo Médico</a></li>
+            </ul>
+            <div class="user-info">
+                <a href="/api/logout" class="btn btn-outline"> Salir</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <!-- Dashboard -->
+        <div id="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Panel de Administración</h2>
+                    <button class="btn btn-primary" onclick="actualizarEstadisticasAdmin()">
+                         Actualizar
+                    </button>
+                </div>
+                <p>Sistema de gestión de citas médicas - Farmacias Similares</p>
+            </div>
+            
+            <div class="dashboard">
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #3498db;"></div>
+                    <div class="stats-number" id="totalUsuarios">0</div>
+                    <div class="stats-label">Usuarios totales</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #2ecc71;"></div>
+                    <div class="stats-number" id="totalMedicosAdmin">0</div>
+                    <div class="stats-label">Médicos registrados</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #f39c12;"></div>
+                    <div class="stats-number" id="citasHoyAdmin">0</div>
+                    <div class="stats-label">Citas hoy</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #9b59b6;"></div>
+                    <div class="stats-number" id="citasTotales">0</div>
+                    <div class="stats-label">Citas totales</div>
+                </div>
+            </div>
+            
+            <!-- Usuarios recientes -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Usuarios Recientes</h2>
+                </div>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Nombre</th>
+                                <th>Tipo</th>
+                                <th>Registro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaUsuariosRecientes">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: #666;">
+                                    Cargando usuarios...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Lista de Usuarios -->
+        <div id="usuariosAdmin" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Lista de Usuarios</h2>
+                    <button class="btn btn-outline" onclick="mostrarDashboard()">
+                         Volver al dashboard
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Usuario</th>
+                                <th>Nombre</th>
+                                <th>Tipo</th>
+                                <th>Email</th>
+                                <th>Registro</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaUsuarios">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #666;">
+                                    Cargando usuarios...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Lista de Médicos -->
+        <div id="medicosAdmin" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Médicos Registrados</h2>
+                    <button class="btn btn-outline" onclick="mostrarDashboard()">
+                         Volver al inicio
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Especialidad</th>
+                                <th>Cédula</th>
+                                <th>Consultorio</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaMedicos">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: #666;">
+                                    Cargando médicos...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Formulario Nuevo Médico -->
+        <div id="nuevoMedico" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Registrar Nuevo Médico</h2>
+                    <button class="btn btn-outline" onclick="mostrarDashboard()">
+                        Volver al inicio
+                    </button>
+                </div>
+                
+                <form id="formNuevoMedico">
+                    <div class="form-group">
+                        <label class="form-label">Nombre completo *</label>
+                        <input type="text" id="nombreMedico" class="form-control" required placeholder="Ej: Dr. Juan Pérez López">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Nombre de usuario *</label>
+                        <input type="text" id="usuarioMedico" class="form-control" required placeholder="Usuario para iniciar sesión">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Contraseña *</label>
+                        <input type="password" id="passwordMedico" class="form-control" minlength="6" required placeholder="Mínimo 6 caracteres">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Especialidad *</label>
+                        <input type="text" id="especialidadMedico" class="form-control" required placeholder="Ej: Medicina General">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Cédula profesional</label>
+                        <input type="text" id="cedulaMedico" class="form-control" placeholder="Opcional">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Consultorio</label>
+                        <input type="text" id="consultorioMedico" class="form-control" placeholder="Opcional">
+                    </div>
+                    
+                    <div class="d-flex gap-3">
+                        <button type="reset" class="btn btn-outline">
+                             Limpiar
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                             Registrar Médico
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cargar datos del administrador al iniciar
+        window.addEventListener('load', function() {
+            console.log(' Cargando panel de administración...');
+            cargarEstadisticasAdmin();
+            
+            // Configurar formulario
+            document.getElementById('formNuevoMedico').addEventListener('submit', function(e) {
+                e.preventDefault();
+                registrarNuevoMedico();
+            });
+            
+            // Auto-actualizar cada 30 segundos
+            setInterval(cargarEstadisticasAdmin, 30000);
+        });
+        
+        async function cargarEstadisticasAdmin() {
+            try {
+                // Cargar estadísticas de citas
+                const responseEstadisticas = await fetch('/api/estadisticas/citas');
+                if (responseEstadisticas.ok) {
+                    const estadisticas = await responseEstadisticas.json();
+                    document.getElementById('citasHoyAdmin').textContent = estadisticas.hoy || '0';
+                    document.getElementById('citasTotales').textContent = estadisticas.total || '0';
+                }
+                
+                // Cargar usuarios
+                const responseUsuarios = await fetch('/api/usuarios');
+                if (responseUsuarios.ok) {
+                    const usuarios = await responseUsuarios.json();
+                    document.getElementById('totalUsuarios').textContent = usuarios.length;
+                    
+                    // Contar médicos
+                    const medicos = usuarios.filter(u => u.tipo_usuario === 'medico').length;
+                    document.getElementById('totalMedicosAdmin').textContent = medicos;
+                    
+                    // Mostrar usuarios recientes (últimos 5)
+                    const tablaUsuariosRecientes = document.getElementById('tablaUsuariosRecientes');
+                    const usuariosRecientes = usuarios.slice(-5).reverse();
+                    
+                    let htmlRecientes = '';
+                    usuariosRecientes.forEach(usuario => {
+                        htmlRecientes += `
+                            <tr>
+                                <td>${usuario.nombre_usuario}</td>
+                                <td>${usuario.nombre_completo}</td>
+                                <td><span class="badge ${getBadgeClassTipo(usuario.tipo_usuario)}">${usuario.tipo_usuario}</span></td>
+                                <td>${formatearFecha(usuario.fecha_registro)}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tablaUsuariosRecientes.innerHTML = htmlRecientes;
+                }
+                
+                // Cargar médicos para tabla completa
+                const responseMedicos = await fetch('/api/medicos');
+                if (responseMedicos.ok) {
+                    const medicos = await responseMedicos.json();
+                    const tablaMedicos = document.getElementById('tablaMedicos');
+                    
+                    let htmlMedicos = '';
+                    medicos.forEach(medico => {
+                        htmlMedicos += `
+                            <tr>
+                                <td>${medico.id}</td>
+                                <td>${medico.nombre_completo}</td>
+                                <td>${medico.especialidad}</td>
+                                <td>${medico.cedula_profesional || '-'}</td>
+                                <td>${medico.consultorio || '-'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    if (tablaMedicos) {
+                        tablaMedicos.innerHTML = htmlMedicos;
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                showAlert('Error al cargar datos', 'error');
+            }
+        }
+        
+        async function registrarNuevoMedico() {
+            const formData = {
+                nombre_usuario: document.getElementById('usuarioMedico').value,
+                password: document.getElementById('passwordMedico').value,
+                nombre_completo: document.getElementById('nombreMedico').value,
+                especialidad: document.getElementById('especialidadMedico').value,
+                cedula: document.getElementById('cedulaMedico').value,
+                consultorio: document.getElementById('consultorioMedico').value
+            };
+            
+            if (!formData.nombre_usuario || !formData.password || !formData.nombre_completo || !formData.especialidad) {
+                showAlert('Por favor complete todos los campos obligatorios', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/medicos', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(' Médico registrado exitosamente', 'success');
+                    document.getElementById('formNuevoMedico').reset();
+                    
+                    // Actualizar estadísticas
+                    cargarEstadisticasAdmin();
+                    
+                    // Si estamos en la lista de médicos, recargar
+                    if (document.getElementById('medicosAdmin').style.display === 'block') {
+                        const responseMedicos = await fetch('/api/medicos');
+                        if (responseMedicos.ok) {
+                            const medicos = await responseMedicos.json();
+                            const tablaMedicos = document.getElementById('tablaMedicos');
+                            
+                            let html = '';
+                            medicos.forEach(medico => {
+                                html += `
+                                    <tr>
+                                        <td>${medico.id}</td>
+                                        <td>${medico.nombre_completo}</td>
+                                        <td>${medico.especialidad}</td>
+                                        <td>${medico.cedula_profesional || '-'}</td>
+                                        <td>${medico.consultorio || '-'}</td>
+                                    </tr>
+                                `;
+                            });
+                            
+                            tablaMedicos.innerHTML = html;
+                        }
+                    }
+                    
+                    // Volver al dashboard
+                    mostrarDashboard();
+                } else {
+                    showAlert(data.error || 'Error al registrar médico', 'error');
+                }
+            } catch (error) {
+                showAlert('Error de conexión', 'error');
+            }
+        }
+        
+        function getBadgeClassTipo(tipo) {
+            switch(tipo) {
+                case 'admin': return 'badge-danger';
+                case 'medico': return 'badge-success';
+                case 'paciente': return 'badge-info';
+                default: return 'badge-secondary';
+            }
+        }
+        
+        async function cargarUsuariosCompletos() {
+            try {
+                const response = await fetch('/api/usuarios');
+                if (response.ok) {
+                    const usuarios = await response.json();
+                    const tablaUsuarios = document.getElementById('tablaUsuarios');
+                    
+                    let html = '';
+                    usuarios.forEach(usuario => {
+                        html += `
+                            <tr>
+                                <td>${usuario.id}</td>
+                                <td>${usuario.nombre_usuario}</td>
+                                <td>${usuario.nombre_completo}</td>
+                                <td><span class="badge ${getBadgeClassTipo(usuario.tipo_usuario)}">${usuario.tipo_usuario}</span></td>
+                                <td>${usuario.email || '-'}</td>
+                                <td>${formatearFecha(usuario.fecha_registro)}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tablaUsuarios.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error cargando usuarios completos:', error);
+            }
+        }
+        
+        function mostrarDashboard() {
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('usuariosAdmin').style.display = 'none';
+            document.getElementById('medicosAdmin').style.display = 'none';
+            document.getElementById('nuevoMedico').style.display = 'none';
+            cargarEstadisticasAdmin();
+        }
+        
+        function mostrarUsuarios() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('usuariosAdmin').style.display = 'block';
+            document.getElementById('medicosAdmin').style.display = 'none';
+            document.getElementById('nuevoMedico').style.display = 'none';
+            
+            // Cargar usuarios completos
+            cargarUsuariosCompletos();
+        }
+        
+        function mostrarMedicos() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('usuariosAdmin').style.display = 'none';
+            document.getElementById('medicosAdmin').style.display = 'block';
+            document.getElementById('nuevoMedico').style.display = 'none';
+        }
+        
+        function mostrarNuevoMedico() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('usuariosAdmin').style.display = 'none';
+            document.getElementById('medicosAdmin').style.display = 'none';
+            document.getElementById('nuevoMedico').style.display = 'block';
+        }
+        
+        function actualizarEstadisticasAdmin() {
+            console.log(' Actualizando estadísticas admin...');
+            cargarEstadisticasAdmin();
+        }
+        
+        function showAlert(message, type) {
+            const alertDiv = document.getElementById('alert');
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.style.display = 'block';
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 5000);
+        }
+        
+        function formatearFecha(fechaStr) {
+            if (!fechaStr) return '-';
+            const fecha = new Date(fechaStr);
+            return fecha.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+    </script>
+</body>
+</html>

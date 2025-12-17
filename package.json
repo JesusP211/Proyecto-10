@@ -1,0 +1,25 @@
+{
+  "name": "sistema-citas-medicas",
+  "version": "1.0.0",
+  "description": "Plataforma web para gestión de citas médicas",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [
+    "citas",
+    "medicas",
+    "farmacias",
+    "biomedica"
+  ],
+  "author": "Bautista Paz Jesus Geovanny",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "body-parser": "^1.20.4",
+    "express": "^4.22.1",
+    "express-session": "^1.18.2",
+    "mysql2": "^3.15.3"
+  }
+}

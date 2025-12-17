@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel del Paciente - Sistema de Citas</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo">
+                 Panel del Paciente
+            </div>
+            <ul class="nav-links">
+                <li><a href="#" onclick="mostrarDashboard()"> Inicio</a></li>
+                <li><a href="#" onclick="mostrarAgendar()"> Agendar Cita</a></li>
+                <li><a href="#" onclick="mostrarMisCitas()">Mis Citas</a></li>
+            </ul>
+            <div class="user-info">
+                <a href="/api/logout" class="btn btn-outline">Salir</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <!-- Dashboard -->
+        <div id="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" id="tituloBienvenida">Bienvenido</h2>
+                    <button class="btn btn-primary" onclick="actualizarEstadisticas()">
+                         Actualizar
+                    </button>
+                </div>
+                <p id="mensajeBienvenida">Desde aquí puedes gestionar tus citas médicas.</p>
+            </div>
+            
+            <div class="dashboard">
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #3498db;"></div>
+                    <div class="stats-number" id="citasProgramadas">0</div>
+                    <div class="stats-label">Citas programadas</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #2ecc71;"></div>
+                    <div class="stats-number" id="citasConfirmadas">0</div>
+                    <div class="stats-label">Citas confirmadas</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #e74c3c;"></div>
+                    <div class="stats-number" id="citasCanceladas">0</div>
+                    <div class="stats-label">Citas canceladas</div>
+                </div>
+                
+                <div class="stats-card">
+                    <div style="font-size: 2.5rem; margin-bottom: 15px; color: #9b59b6;"></div>
+                    <div class="stats-number" id="totalMedicos">0</div>
+                    <div class="stats-label">Médicos disponibles</div>
+                </div>
+            </div>
+            
+            <!-- Próximas citas -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Próximas Citas</h2>
+                </div>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Médico</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaProximasCitas">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: #666;">
+                                    Cargando citas...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="agendarCita" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Agendar Nueva Cita</h2>
+                    <button class="btn btn-outline" onclick="mostrarDashboard()">
+                         Volver al inicio
+                    </button>
+                </div>
+                
+                <div class="info-box">
+                    <strong> Importante:</strong> Verifica que el médico esté disponible en la fecha seleccionada.
+                    Si el médico tiene ausencia registrada, no podrás agendar cita para esa fecha.
+                </div>
+                
+                <form id="formAgendar">
+                    <div class="form-group">
+                        <label class="form-label">Seleccionar Médico *</label>
+                        <select id="selectMedico" class="select-control" required>
+                            <option value="">Cargando médicos...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Fecha de la cita *</label>
+                        <input type="date" id="fechaCita" class="form-control" required>
+                        <small class="text-muted" id="mensajeFecha"></small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Hora de la cita *</label>
+                        <input type="time" id="horaCita" class="form-control" required>
+                        <small class="text-muted">Horario de atención: 09:00 - 18:00</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Motivo de consulta</label>
+                        <textarea id="motivoCita" class="form-control" rows="3" 
+                                  placeholder="Describa el motivo de su consulta (opcional)"></textarea>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <button type="button" class="btn btn-outline" onclick="verificarDisponibilidad()">
+                             Verificar disponibilidad
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                             Agendar Cita
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Sección Mis Citas -->
+        <div id="misCitas" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Mis Citas</h2>
+                    <button class="btn btn-outline" onclick="mostrarDashboard()">
+                         Volver al inicio
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Médico</th>
+                                <th>Especialidad</th>
+                                <th>Motivo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaCitas">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #666;">
+                                    Cargando citas...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let citaACancelar = null;
+        let citasData = [];
+        
+        // Cargar datos del usuario al iniciar
+        window.addEventListener('load', function() {
+            console.log(' Cargando panel del paciente...');
+            cargarUsuario();
+            cargarMedicos();
+            cargarEstadisticas();
+            cargarProximasCitas();
+            
+            const hoy = new Date().toISOString().split('T')[0];
+            const fechaInput = document.getElementById('fechaCita');
+            fechaInput.min = hoy;
+            
+            fechaInput.addEventListener('change', function() {
+                actualizarMensajeFecha(this.value);
+            });
+            
+            document.getElementById('formAgendar').addEventListener('submit', function(e) {
+                e.preventDefault();
+                agendarCita();
+            });
+            
+            setInterval(actualizarEstadisticas, 30000);
+        });
+        
+        function actualizarMensajeFecha(fecha) {
+            const mensaje = document.getElementById('mensajeFecha');
+            if (!fecha) {
+                mensaje.textContent = '';
+                return;
+            }
+            
+            const fechaObj = new Date(fecha);
+            const opciones = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const fechaFormateada = fechaObj.toLocaleDateString('es-ES', opciones);
+            mensaje.textContent = `Seleccionaste: ${fechaFormateada}`;
+        }
+        
+        async function cargarUsuario() {
+            try {
+                const response = await fetch('/api/mis-citas');
+                if (response.ok) {
+                    const citas = await response.json();
+                    if (citas.length > 0) {
+                        document.getElementById('tituloBienvenida').textContent = 'Bienvenido de nuevo';
+                        document.getElementById('mensajeBienvenida').textContent = 
+                            `Tienes ${citas.length} citas en total.`;
+                    }
+                }
+            } catch (error) {
+                console.error('Error cargando usuario:', error);
+            }
+        }
+        
+        async function cargarMedicos() {
+            try {
+                const response = await fetch('/api/medicos');
+                if (response.ok) {
+                    const medicos = await response.json();
+                    const select = document.getElementById('selectMedico');
+                    select.innerHTML = '<option value="">Seleccione un médico</option>';
+                    
+                    medicos.forEach(medico => {
+                        const option = document.createElement('option');
+                        option.value = medico.id;
+                        option.textContent = `${medico.nombre_completo} - ${medico.especialidad}`;
+                        option.dataset.especialidad = medico.especialidad;
+                        select.appendChild(option);
+                    });
+                    
+                    // Actualizar contador de médicos
+                    document.getElementById('totalMedicos').textContent = medicos.length;
+                }
+            } catch (error) {
+                console.error('Error cargando médicos:', error);
+                showAlert('Error al cargar médicos', 'error');
+            }
+        }
+        
+        async function cargarEstadisticas() {
+            try {
+                console.log(' Cargando estadísticas del paciente...');
+                
+                const response = await fetch('/api/estadisticas/citas');
+                if (response.ok) {
+                    const estadisticas = await response.json();
+                    
+                    console.log('Estadísticas recibidas:', estadisticas);
+                    
+                    // Actualizar contadores
+                    document.getElementById('citasProgramadas').textContent = 
+                        (estadisticas.pendientes || 0) + (estadisticas.confirmadas || 0);
+                    document.getElementById('citasConfirmadas').textContent = estadisticas.confirmadas || 0;
+                    document.getElementById('citasCanceladas').textContent = estadisticas.canceladas || 0;
+                    
+                    console.log(` Contadores actualizados: 
+                        Programadas: ${(estadisticas.pendientes || 0) + (estadisticas.confirmadas || 0)}
+                        Confirmadas: ${estadisticas.confirmadas || 0}
+                        Canceladas: ${estadisticas.canceladas || 0}`);
+                }
+            } catch (error) {
+                console.error('Error cargando estadísticas:', error);
+                document.getElementById('citasProgramadas').textContent = '0';
+                document.getElementById('citasConfirmadas').textContent = '0';
+                document.getElementById('citasCanceladas').textContent = '0';
+            }
+        }
+        
+        async function cargarProximasCitas() {
+            try {
+                const response = await fetch('/api/mis-citas');
+                if (response.ok) {
+                    const citas = await response.json();
+                    const tabla = document.getElementById('tablaProximasCitas');
+                    
+                    // Filtrar solo próximas citas (no canceladas y fecha >= hoy)
+                    const hoy = new Date().toISOString().split('T')[0];
+                    const proximas = citas
+                        .filter(c => c.estado !== 'cancelada' && c.fecha >= hoy)
+                        .slice(0, 5); // Mostrar máximo 5
+                    
+                    if (proximas.length === 0) {
+                        tabla.innerHTML = `
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: #666;">
+                                    No tienes citas programadas
+                                </td>
+                            </tr>
+                        `;
+                        return;
+                    }
+                    
+                    let html = '';
+                    proximas.forEach(cita => {
+                        let badgeClass = 'badge-warning';
+                        if (cita.estado === 'confirmada') badgeClass = 'badge-success';
+                        
+                        html += `
+                            <tr>
+                                <td>${formatearFecha(cita.fecha)}</td>
+                                <td>${cita.hora.substring(0, 5)}</td>
+                                <td>${cita.medico_nombre}</td>
+                                <td><span class="badge ${badgeClass}">${cita.estado}</span></td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tabla.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error cargando próximas citas:', error);
+            }
+        }
+        
+        async function verificarDisponibilidad() {
+            const medicoId = document.getElementById('selectMedico').value;
+            const fecha = document.getElementById('fechaCita').value;
+            
+            if (!medicoId || !fecha) {
+                showAlert('Por favor seleccione médico y fecha', 'error');
+                return;
+            }
+            
+            try {
+                // Verificar ausencia del médico
+                const response = await fetch(`/api/ausencias/verificar/${medicoId}/${fecha}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data.tieneAusencia) {
+                        showAlert(` El médico no estará disponible el ${formatearFecha(fecha)}. Motivo: ${data.ausencia.motivo}`, 'error');
+                    } else {
+                        showAlert(` El médico está disponible el ${formatearFecha(fecha)}`, 'success');
+                    }
+                }
+            } catch (error) {
+                console.error('Error verificando disponibilidad:', error);
+                showAlert('No se pudo verificar la disponibilidad', 'error');
+            }
+        }
+        
+        async function agendarCita() {
+            const medicoId = document.getElementById('selectMedico').value;
+            const fecha = document.getElementById('fechaCita').value;
+            const hora = document.getElementById('horaCita').value;
+            const motivo = document.getElementById('motivoCita').value;
+            
+            if (!medicoId || !fecha || !hora) {
+                showAlert('Por favor complete todos los campos obligatorios', 'error');
+                return;
+            }
+            
+            const horaNum = parseInt(hora.split(':')[0]);
+            if (horaNum < 9 || horaNum > 17) {
+                showAlert('El horario de atención es de 09:00 a 18:00', 'error');
+                return;
+            }
+            
+            try {
+                const responseAusencia = await fetch(`/api/ausencias/verificar/${medicoId}/${fecha}`);
+                if (responseAusencia.ok) {
+                    const dataAusencia = await responseAusencia.json();
+                    
+                    if (dataAusencia.tieneAusencia) {
+                        showAlert(` El médico no estará disponible el ${formatearFecha(fecha)}. Motivo: ${dataAusencia.ausencia.motivo}`, 'error');
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.log('No se pudo verificar ausencias, continuando...');
+            }
+            
+            try {
+                const response = await fetch('/api/citas', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        id_medico: medicoId,
+                        fecha: fecha,
+                        hora: hora,
+                        motivo: motivo
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(' Cita agendada exitosamente', 'success');
+                    document.getElementById('formAgendar').reset();
+                    
+                    // Actualizar todas las secciones
+                    cargarEstadisticas();
+                    cargarProximasCitas();
+                    cargarMisCitas();
+                    
+                    // Volver al dashboard después de 2 segundos
+                    setTimeout(() => {
+                        mostrarDashboard();
+                    }, 2000);
+                } else {
+                    showAlert(data.error || 'Error al agendar cita', 'error');
+                }
+            } catch (error) {
+                showAlert('Error de conexión con el servidor', 'error');
+            }
+        }
+        
+        async function cargarMisCitas() {
+            try {
+                const response = await fetch('/api/mis-citas');
+                if (response.ok) {
+                    const citas = await response.json();
+                    const tabla = document.getElementById('tablaCitas');
+                    
+                    if (citas.length === 0) {
+                        tabla.innerHTML = `
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: #666;">
+                                    No tienes citas registradas
+                                </td>
+                            </tr>
+                        `;
+                        return;
+                    }
+                    
+                    let html = '';
+                    citas.forEach(cita => {
+                        let badgeClass = 'badge-warning';
+                        if (cita.estado === 'confirmada') badgeClass = 'badge-success';
+                        if (cita.estado === 'cancelada') badgeClass = 'badge-danger';
+                        
+                        html += `
+                            <tr>
+                                <td>${formatearFecha(cita.fecha)}</td>
+                                <td>${cita.hora.substring(0, 5)}</td>
+                                <td>${cita.medico_nombre}</td>
+                                <td>${cita.especialidad}</td>
+                                <td>${cita.motivo_consulta || '-'}</td>
+                                <td><span class="badge ${badgeClass}">${cita.estado}</span></td>
+                                <td>
+                                    ${cita.estado !== 'cancelada' ? 
+                                        `<button class="btn btn-danger btn-sm" onclick="solicitarCancelar(${cita.id})">
+                                             Cancelar
+                                        </button>` : 
+                                        '<span>-</span>'
+                                    }
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tabla.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Error cargando citas:', error);
+                showAlert('Error al cargar citas', 'error');
+            }
+        }
+        
+        function solicitarCancelar(citaId) {
+            citaACancelar = citaId;
+            const motivo = prompt('Ingrese el motivo de la cancelación:');
+            
+            if (motivo === null) {
+                return; // Usuario canceló
+            }
+            
+            if (!motivo.trim()) {
+                showAlert('Debe ingresar un motivo para cancelar', 'error');
+                return;
+            }
+            
+            if (confirm(`¿Está seguro de cancelar esta cita?\nMotivo: ${motivo}`)) {
+                cancelarCita(motivo);
+            }
+        }
+        
+        async function cancelarCita(motivo) {
+            if (!citaACancelar) return;
+            
+            try {
+                const response = await fetch(`/api/citas/${citaACancelar}/cancelar`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ motivo: motivo })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(' Cita cancelada exitosamente', 'success');
+                    
+                    cargarEstadisticas();
+                    cargarProximasCitas();
+                    cargarMisCitas();
+                } else {
+                    showAlert(data.error || 'Error al cancelar cita', 'error');
+                }
+            } catch (error) {
+                showAlert('Error de conexión', 'error');
+            }
+            
+            citaACancelar = null;
+        }
+        
+        function actualizarEstadisticas() {
+            console.log(' Actualizando estadísticas...');
+            cargarEstadisticas();
+            cargarProximasCitas();
+            cargarMedicos();
+        }
+        
+        function mostrarDashboard() {
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('agendarCita').style.display = 'none';
+            document.getElementById('misCitas').style.display = 'none';
+            
+            cargarEstadisticas();
+            cargarProximasCitas();
+        }
+        
+        function mostrarAgendar() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('agendarCita').style.display = 'block';
+            document.getElementById('misCitas').style.display = 'none';
+            
+            cargarMedicos();
+        }
+        
+        function mostrarMisCitas() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('agendarCita').style.display = 'none';
+            document.getElementById('misCitas').style.display = 'block';
+            
+            cargarMisCitas();
+        }
+        
+        function showAlert(message, type) {
+            const alertDiv = document.getElementById('alert');
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.style.display = 'block';
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 5000);
+        }
+        
+        function formatearFecha(fechaStr) {
+            const fecha = new Date(fechaStr);
+            return fecha.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+    </script>
+</body>
+</html>
